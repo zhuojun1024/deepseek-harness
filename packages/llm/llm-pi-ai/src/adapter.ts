@@ -264,15 +264,26 @@ function requestHeaderDiagnostic(error: unknown): string {
     : 'the contributing plugin threw a non-Error value; throw an Error with a safe diagnostic'
 }
 
-/** Prepare request-owned headers without allowing contributors to replace attribution. */
+/**
+ * Prepare request-owned headers without allowing contributors to replace attribution.
+ * When `sessionHeader` is set and the request carries a session id, the named header is
+ * sent with that id so providers routing by per-conversation affinity (for example
+ * OpenCode Go's `x-opencode-session`) get one stable id per session instead of a static
+ * `headers` entry. Profile aliases and Harness attribution may overwrite the session
+ * header case-insensitively.
+ */
 function requestHeaders(
   configured: Readonly<Record<string, string>> | undefined,
+  sessionHeader: string | undefined,
   options: GenerateOptions<string>,
   baseURL: string,
   prepare: PiAiAdapterOptions['prepareHeaders'],
 ): Record<string, string> {
   try {
     const initial = new Headers()
+    if (sessionHeader !== undefined && options.sessionId !== undefined) {
+      initial.set(sessionHeader, String(options.sessionId))
+    }
     // Profile aliases overwrite case-insensitively; the Headers constructor appends them.
     for (const [name, value] of Object.entries(configured ?? {})) initial.set(name, value)
     const request: PiAiRequestHeaderContext = Object.freeze({
@@ -525,7 +536,7 @@ export class PiAiAdapter extends LlmAdapter {
         ...options.maxTokens === undefined ? {} : { maxTokens: options.maxTokens },
         ...options.sessionId === undefined ? {} : { sessionId: String(options.sessionId) },
         signal: watchdog.signal,
-        headers: requestHeaders(profile.headers, options, model.baseUrl, this.config.prepareHeaders),
+        headers: requestHeaders(profile.headers, profile.sessionHeader, options, model.baseUrl, this.config.prepareHeaders),
       })
       const chunks = toStreamChunks(events, model.contextWindow, options.signal, model.id, digest, () => lastResponse)
       const iterator = chunks[Symbol.asyncIterator]()
