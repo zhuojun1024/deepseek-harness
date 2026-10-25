@@ -2522,7 +2522,7 @@ export interface Config {
 - `source`: [`packages/host/authentication-token/src/index.ts:21`](../packages/host/authentication-token/src/index.ts)
 
 ```ts config-catalog
-/** Default browser and API cookie lifetime. */
+/** Default browser authentication configuration. */
 export interface Config {
   /** Absolute cookie lifetime in days; default 30. */
   cookieMaxAgeDays: number
@@ -2532,6 +2532,12 @@ export interface Config {
   logoutRealm?: string
   /** Time to wait for graceful mux closure after Token commits a device revocation. */
   logoutCloseTimeoutMs?: number
+  /**
+   * Long-lived launch token accepted at the root exchange and `/connect` in
+   * addition to the per-process token. Use deployment secret storage and change
+   * it to revoke the previous value. Omit to accept only the per-process token.
+   */
+  permanentToken?: string
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-host-authentication-token -->
