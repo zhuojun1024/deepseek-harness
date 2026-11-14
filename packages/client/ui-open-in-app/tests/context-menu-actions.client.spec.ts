@@ -235,18 +235,18 @@ it('verifies a file menu once when answers for other files arrive during verific
   const h = await boot()
   let release = () => {}
   const verifying = new Promise<void>((resolve) => { release = resolve })
-  h.remote.workspaceFiles.stat.mockImplementation(async (_sessionId: SessionId, path: string) => {
-    await verifying
-    return { ok: true as const, value: { absolutePath: `/workspace/${path}` } }
+  h.remote.desktopFiles.applications.mockImplementation(async (request: { path: string }) => {
+    if (request.path === '/workspace/notes.txt') await verifying
+    return { ok: true as const, value: [{ id: 'preview', name: 'Preview', default: true, icon: 'data:image/png;base64,a' }] }
   })
   const menu = h.registry.resolve({ kind: 'file', value: { sessionId, path: 'notes.txt' } })
   await h.paths.applications('/workspace/other.md', new AbortController().signal)
   expect(h.paths.cachedApplications('/workspace/other.md')).toHaveLength(1)
   release()
   await menu.ready
-  expect(h.remote.workspaceFiles.stat).toHaveBeenCalledTimes(2)
+  expect(h.remote.desktopFiles.applications).toHaveBeenCalledTimes(2)
   await vi.waitFor(() => { expect(menu.source.getSnapshot().find(item => item.id === 'open-in-app.file/open')?.label).toBe('open.title') })
-  expect(h.remote.workspaceFiles.stat).toHaveBeenCalledTimes(2)
+  expect(h.remote.desktopFiles.applications).toHaveBeenCalledTimes(2)
   menu.dispose()
 })
 
@@ -258,7 +258,7 @@ it('verifies every opening of a file target, whatever order the registry observe
   // Resolving without observing first, as a registry that subscribes after its first resolution would.
   await contribution.resolve(target, new AbortController().signal)
   await contribution.resolve(target, new AbortController().signal)
-  expect(h.remote.workspaceFiles.stat).toHaveBeenCalledTimes(2)
+  expect(h.remote.desktopFiles.applications).toHaveBeenCalledTimes(2)
 })
 
 it('re-resolves an open file menu only when its own file type answers differently', async () => {
@@ -279,16 +279,14 @@ it('re-resolves an open file menu only when its own file type answers differentl
   menu.dispose()
 })
 
-it('keeps copy-path available on failed metadata and reports native action failures', async () => {
+it('resolves without a Host metadata read and reports native action failures', async () => {
   const h = await boot()
   const file = { kind: 'file', value: { sessionId, path: 'file.svg' } } as const
-  h.remote.workspaceFiles.stat.mockResolvedValueOnce({ ok: false } as never).mockResolvedValueOnce({ ok: false } as never)
   const menu = await h.resolve(file)
-  expect(menu.source.getSnapshot().find(item => item.id.endsWith('/saveAs'))?.disabled).toBe(true)
+  expect(h.remote.workspaceFiles.stat).not.toHaveBeenCalled()
+  expect(menu.source.getSnapshot().find(item => item.id.endsWith('/saveAs'))?.disabled).not.toBe(true)
   menu.select('open-in-app.file/copyPath')
   expect(h.writeText).toHaveBeenCalledWith('/workspace/file.svg')
-  h.remote.workspaceFiles.stat.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'))
-  expect((await h.resolve(file)).source.getSnapshot().find(item => item.id.endsWith('/sidebar'))?.disabled).toBe(true)
   h.remote.desktopFiles.open.mockResolvedValueOnce({ ok: false } as never)
   await h.choose(file, 'open-in-app.file/reveal')
   await vi.waitFor(() => { expect(h.report).toHaveBeenLastCalledWith({ kind: 'failed', failure: 'revealError' }) })

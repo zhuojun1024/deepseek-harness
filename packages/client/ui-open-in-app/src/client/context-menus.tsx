@@ -18,7 +18,7 @@ import type { OpenInAppKey } from './locales.ts'
 import type { OpenInAppToastSource } from './open-toast.tsx'
 
 type Applications = readonly NativeFileApplication[]
-/** A file menu's verified Host path and the association answer its resolution showed. */
+/** A file menu's verified workspace path and the association answer its resolution showed. */
 interface Verification { readonly absolutePath: string; readonly shown: Applications | undefined }
 
 /**
@@ -133,14 +133,14 @@ export function registerContextMenus(
         run: () => copy(absolutePath ?? resolveWorkspacePath(selectSessionDirectory(ctx.sessions.list.getSnapshot(), sessionId), path)) },
     ]
   }
-  // The Host path from each file target's latest successful stat and the answer its menu showed, shared by menus open
-  // on one target object at once. A stat clears it while running; answers arriving meanwhile need no re-resolution, as
-  // that stat's resolution reads the newest answers.
+  // The resolved workspace path from each file target's latest resolution and the answer its menu showed, shared by
+  // menus open on one target object at once. A resolution clears it while running; answers arriving meanwhile need no
+  // re-resolution, as that resolution reads the newest answers.
   const verified = new WeakMap<ContextMenuTargetMap['file'], Verification>()
   // The target whose changed association answer is being applied; only that re-resolution reuses the verified path,
-  // so every opening runs its own stat. The in-place update relies on the registry re-resolving synchronously from
-  // the notification, without which the menu stats again, and on a synchronous resolution replacing rows without
-  // clearing them first, without which the rows flicker.
+  // so every opening derives its own. The in-place update relies on the registry re-resolving synchronously from
+  // the notification, without which the menu derives the path again asynchronously, and on a synchronous resolution
+  // replacing rows without clearing them first, without which the rows flicker.
   let answering: ContextMenuTargetMap['file'] | undefined
   ctx.effect(() => ctx.contextMenus.register({
     id: 'open-in-app.file', target: 'file', order: 100,
@@ -167,9 +167,10 @@ export function registerContextMenus(
       verified.delete(target)
       return (async () => {
         await paths.load()
-        const absolutePath = await resolvePath(target.sessionId, target.path, signal)
+        // The cwd the session reports is the whole answer: no Host read feeds this menu.
+        const cwd = selectSessionDirectory(ctx.sessions.list.getSnapshot(), target.sessionId)
+        const absolutePath = resolveWorkspacePath(cwd, target.path)
         signal.throwIfAborted()
-        if (absolutePath === undefined) return fileMenu(target, undefined)
         if (paths.desktop.getSnapshot() === true) {
           // Every opening re-queries so a changed association reaches this menu; a type's first opening waits for it briefly.
           const unanswered = paths.cachedApplications(absolutePath) === undefined
