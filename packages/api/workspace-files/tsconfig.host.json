@@ -11,6 +11,7 @@
     "src/types.ts",
     "src/changes.ts",
     "src/descent.ts",
+    "src/routes.ts",
     "src/search.ts"
   ],
   "references": [
@@ -38,6 +39,9 @@
     },
     {
       "path": "../../typert/protocol"
+    },
+    {
+      "path": "../../util/brand"
     },
     {
       "path": "../../util/deque"
