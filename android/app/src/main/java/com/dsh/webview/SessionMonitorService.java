@@ -63,9 +63,10 @@ import okio.ByteString;
  *
  * <p>The stream is a separate API operator minted with {@code /connect?interactions=answer}; the
  * browser cookie belongs to the WebView peer and cannot own a second mux socket. The operator is
- * answering because DSH refuses passive {@code $events} subscriptions, but this service only reads
- * status frames: approval waterfalls stay with the browser UI. A session becoming idle after this
- * service observed it running posts one notification, and only when no Activity window has focus.
+ * answering because DSH refuses passive {@code $events} subscriptions, but this service never
+ * answers: approval and user-question waterfalls only produce notifications, and the decision
+ * itself stays with the browser UI. A session becoming idle after this service observed it running
+ * posts one notification, and only when no Activity window has focus.
  *
  * <p>The stream tracks the default network so it does not wake the radio on cellular: Wi-Fi keeps
  * the stream open with a 60-second ping and a 60-second reconnect cap; the cellular and no-network
@@ -79,10 +80,14 @@ public final class SessionMonitorService extends Service {
     private static final String MONITOR_CHANNEL = "dsh_monitor";
     private static final String COMPLETE_CHANNEL = "dsh_complete_v2";
     private static final String LOGIN_CHANNEL = "dsh_login_v2";
+    private static final String ATTENTION_CHANNEL = "dsh_attention_v1";
     private static final String LEGACY_COMPLETE_CHANNEL = "dsh_complete";
     private static final String LEGACY_LOGIN_CHANNEL = "dsh_login";
     private static final int MONITOR_NOTIFICATION_ID = 0x1001;
     private static final int LOGIN_NOTIFICATION_ID = 0x1002;
+    /** Attention notifications replace each other per Session and request kind. */
+    private static final int APPROVAL_NOTIFICATION_BASE = 0x4000;
+    private static final int QUESTION_NOTIFICATION_BASE = 0x5000;
     private static final long RECONNECT_MIN_MS = 2_000;
     private static final long RECONNECT_MAX_MS = 60_000;
     /** Cellular and no-network reconnect cap: long enough to idle the radio, short enough to
@@ -108,6 +113,14 @@ public final class SessionMonitorService extends Service {
     private final AtomicInteger generation = new AtomicInteger();
     private final AtomicBoolean connecting = new AtomicBoolean();
     private final Runnable reconnect = this::connect;
+
+    /**
+     * Attention notifications currently showing: waterfall event id to its notification id. A
+     * settled request arrives as a cancel frame, which dismisses the notification it produced.
+     */
+    private static final Map<String, Integer> attentionByEvent = new ConcurrentHashMap<>();
+    /** Notification id to the newest event id it shows, so an older cancel cannot dismiss it. */
+    private static final Map<Integer, String> attentionLatest = new ConcurrentHashMap<>();
 
     private ConnectivityManager connectivity;
     private OkHttpClient wifiHttp;
@@ -392,7 +405,17 @@ public final class SessionMonitorService extends Service {
             JSONObject frame = new JSONObject(text);
             if (!"item".equals(frame.optString("type"))) return;
             JSONObject item = frame.optJSONObject("value");
-            if (item == null || !"emit".equals(item.optString("type"))) return;
+            if (item == null) return;
+            String kind = item.optString("type");
+            if ("cancel".equals(kind)) {
+                dismissAttention(item.optString("eventId", ""));
+                return;
+            }
+            if ("waterfall".equals(kind)) {
+                handleAttentionRequest(item);
+                return;
+            }
+            if (!"emit".equals(kind)) return;
             String event = item.optString("event");
             JSONArray args = item.optJSONArray("args");
             if (args == null) return;
@@ -415,6 +438,115 @@ public final class SessionMonitorService extends Service {
         } catch (Exception e) {
             Log.w(TAG, "Ignoring a malformed event frame", e);
         }
+    }
+
+    /**
+     * Posts one attention notification for a pending approval or question.
+     *
+     * <p>The Host forwards both requests to every answering client, so this service sees them
+     * without answering; the foreground WebView keeps that job. The request object has already
+     * lost its Agent and cancellation signal, and {@code agentId} is the Session id.
+     */
+    private void handleAttentionRequest(JSONObject frame) {
+        String event = frame.optString("event", "");
+        String eventId = frame.optString("eventId", "");
+        String sessionId = frame.optString("agentId", "");
+        JSONObject request = frame.optJSONObject("request");
+        if (eventId.isEmpty() || sessionId.isEmpty() || request == null) return;
+        int base;
+        String text;
+        String detail;
+        if ("approval/request".equals(event)) {
+            base = APPROVAL_NOTIFICATION_BASE;
+            String tool = request.optString("toolName", "").trim();
+            text = tool.isEmpty()
+                    ? getString(R.string.notification_attention_approval)
+                    : getString(R.string.notification_attention_approval_tool, tool);
+            detail = approvalReason(request);
+        } else if ("user-questions/request".equals(event)) {
+            base = QUESTION_NOTIFICATION_BASE;
+            JSONObject first = firstQuestion(request);
+            if (first == null) return;
+            text = first.optString("question", "").trim();
+            if (text.isEmpty()) text = first.optString("header", "").trim();
+            if (text.isEmpty()) text = getString(R.string.notification_attention_question);
+            detail = first.optString("detail", "").trim();
+        } else {
+            return;
+        }
+        notifyAttention(sessionId, eventId, base, text, detail);
+    }
+
+    private static JSONObject firstQuestion(JSONObject request) {
+        JSONArray questions = request.optJSONArray("questions");
+        if (questions == null || questions.length() == 0) return null;
+        return questions.optJSONObject(0);
+    }
+
+    /** The asker's localized reason, falling back to the plain one and then to empty. */
+    private static String approvalReason(JSONObject request) {
+        JSONObject display = request.optJSONObject("displayReason");
+        if (display != null) {
+            for (String locale : new String[]{"zh", "en"}) {
+                String localized = display.optString(locale, "").trim();
+                if (!localized.isEmpty()) return localized;
+            }
+        }
+        return request.optString("reason", "").trim();
+    }
+
+    @SuppressLint("InlinedApi")
+    private void notifyAttention(String sessionId, String eventId, int base, String text, String detail) {
+        if (stopped || !canNotify() || AppVisibility.isForeground()) return;
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager == null) return;
+        String cached = sessionTitles.get(sessionId);
+        String title = cached == null || cached.trim().isEmpty()
+                ? getString(R.string.notification_attention_title) : cached.trim();
+        Notification.Builder builder = new Notification.Builder(this, ATTENTION_CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_dsh)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setContentIntent(openSessionIntent(sessionId))
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
+                .setCategory(Notification.CATEGORY_MESSAGE)
+                .setWhen(System.currentTimeMillis());
+        if (!detail.isEmpty()) builder.setStyle(new Notification.BigTextStyle().bigText(detail));
+        int id = base + (sessionId.hashCode() & 0x0FFF);
+        try {
+            manager.notify(id, builder.build());
+        } catch (SecurityException e) {
+            Log.w(TAG, "Notification permission is not granted", e);
+            return;
+        }
+        attentionByEvent.put(eventId, id);
+        attentionLatest.put(id, eventId);
+    }
+
+    /**
+     * Dismisses the notification whose request settled elsewhere. A newer request sharing the
+     * notification keeps it, so the newest pending ask stays visible.
+     */
+    private void dismissAttention(String eventId) {
+        if (eventId.isEmpty()) return;
+        Integer id = attentionByEvent.remove(eventId);
+        if (id == null) return;
+        if (!attentionLatest.remove(id, eventId)) return;
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager != null) manager.cancel(id);
+    }
+
+    /** Clears every attention notification when the app returns to the foreground. */
+    static void dismissAttentionNotifications(Context context) {
+        Integer[] showing = attentionLatest.keySet().toArray(new Integer[0]);
+        if (showing.length == 0) return;
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        for (Integer id : showing) {
+            attentionLatest.remove(id);
+            if (manager != null) manager.cancel(id);
+        }
+        attentionByEvent.clear();
     }
 
     /**
@@ -599,9 +731,16 @@ public final class SessionMonitorService extends Service {
                 NotificationManager.IMPORTANCE_HIGH);
         login.setDescription(getString(R.string.notification_channel_login_desc));
         configureAlertChannel(login);
+        NotificationChannel attention = new NotificationChannel(
+                ATTENTION_CHANNEL,
+                getString(R.string.notification_channel_attention),
+                NotificationManager.IMPORTANCE_HIGH);
+        attention.setDescription(getString(R.string.notification_channel_attention_desc));
+        configureAlertChannel(attention);
         manager.createNotificationChannel(monitor);
         manager.createNotificationChannel(complete);
         manager.createNotificationChannel(login);
+        manager.createNotificationChannel(attention);
         // Channels are immutable after creation. Replace the silent 0.2.0 channels so an
         // upgrade cannot keep their old sound/vibration settings.
         manager.deleteNotificationChannel(LEGACY_COMPLETE_CHANNEL);

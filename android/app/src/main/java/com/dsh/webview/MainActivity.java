@@ -686,6 +686,7 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         AppVisibility.setForeground(true);
+        SessionMonitorService.dismissAttentionNotifications(this);
         if (webView != null) {
             webView.onResume();
             webView.post(this::maybeOpenPendingSession);
