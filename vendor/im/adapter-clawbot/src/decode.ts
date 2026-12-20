@@ -1,13 +1,16 @@
 /**
  * Inbound decoding: one `getupdates` message into one `message` session. Group-carrying messages are refused (the
  * official plugin fixes `ChatType` to direct and has no group send branch), unknown item types are skipped rather
- * than read as text, and media is downloaded + decrypted into a local file the resource fetcher can read.
+ * than read as text, and media is downloaded + decrypted into a local file the resource fetcher can read. Text stays
+ * top-level inline children — no `<p>` wrapping — so the IM host's slash-command parser reads `/name` on installed
+ * host versions that only inspect the top level. The context token of every inbound is remembered per chat for the
+ * proactive-send fallback in the text mode.
  *
  * @module @deepseek-ai/cordis-plugin-im-adapter-clawbot/decode
  */
 
 import { pathToFileURL } from 'node:url'
-import { h, normalize, type Element } from '@deepseek-ai/satori-element'
+import { h, type Element } from '@deepseek-ai/satori-element'
 import type { Session } from '@deepseek-ai/cordis-plugin-im-core'
 import type { ClawbotBot } from './bot.ts'
 import type { IlinkItem, IlinkMessage } from './client.ts'
@@ -39,6 +42,7 @@ export async function messageSession(bot: ClawbotBot, msg: IlinkMessage, signal:
   }
   const children = await itemsToChildren(bot, msg.item_list ?? [], from, signal)
   if (!children.length) return undefined
+  if (msg.context_token) bot.rememberContext(from, msg.context_token)
   const referrer: ClawbotReferrer = { contextToken: msg.context_token ?? '', chat: from }
   const id = String(msg.message_id ?? msg.client_id ?? msg.seq ?? Date.now())
   return bot.session({
@@ -49,7 +53,7 @@ export async function messageSession(bot: ClawbotBot, msg: IlinkMessage, signal:
       id,
       chat: { id: from, type: 'direct' },
       sender: { id: from },
-      content: normalize(children),
+      content: h('message', ...children),
       mentions: { self: false, all: false, users: [] },
       time: msg.create_time_ms ?? Date.now(),
       referrer,

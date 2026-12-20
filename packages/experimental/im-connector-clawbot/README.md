@@ -77,6 +77,7 @@ The following constraints apply to `@deepseek-ai/dsh-im-connector-clawbot`:
 - The iLink bot token cannot be refreshed; expiry means re-scanning the QR code, surfaced by readiness checks and failed receipts.
 - `/rm` hides and resets a session; the stored chat history remains until retention expires.
 - `/switch` affects messages arriving after the command; an in-flight turn finishes on its own session.
+- Proactive sends (`im_send` without a quote) reuse the cached context token of the newest inbound message of the chat; with no inbound yet, the send fails instead of being silently dropped.
 
 <a id="dev-note"></a>
 ### Dev Note

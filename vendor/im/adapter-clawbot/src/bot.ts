@@ -39,6 +39,7 @@ export class ClawbotBot extends Adapter<ClawbotConfig, { text: Mode<ClawbotTypes
   private run: Run | undefined
   private cursor = ''
   private suggestTimeoutMs?: number
+  private readonly contexts = new Map<string, string>()
 
   constructor(ctx: Context, config: ClawbotConfig) {
     super(ctx, config, { id: `clawbot:${config.ilinkBotId}`, platform: 'weixin', adapter: 'clawbot' })
@@ -69,6 +70,25 @@ export class ClawbotBot extends Adapter<ClawbotConfig, { text: Mode<ClawbotTypes
       this.ctx.logger.warn(`[${this.id}] notifyStop failed (best effort): ${error instanceof Error ? error.message : String(error)}`)
     })
     this.offline()
+  }
+
+  /**
+   * Remember the context token of the newest inbound message of `chat`; proactive sends fall back to it when the
+   * send target carries no referrer.
+   * @param chat - id of the chat.
+   * @param contextToken - token of the inbound message.
+   */
+  rememberContext(chat: string, contextToken: string): void {
+    this.contexts.set(chat, contextToken)
+  }
+
+  /**
+   * The cached context token of `chat`; `undefined` before the first inbound message of that chat.
+   * @param chat - id of the chat.
+   * @returns the cached token, or `undefined`.
+   */
+  contextTokenFor(chat: string): string | undefined {
+    return this.contexts.get(chat)
   }
 
   /** The long-poll loop: cursor discipline, intake serialization and the failure backoff. */

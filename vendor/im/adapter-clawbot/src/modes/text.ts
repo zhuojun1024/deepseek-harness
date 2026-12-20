@@ -9,7 +9,7 @@
 
 import { randomUUID } from 'node:crypto'
 import { type Element } from '@deepseek-ai/satori-element'
-import { defineMode, ElementRegistry, type LimitViolation, type Mode, type Prepared, type RenderContext, type ResourceKind, type ResourceRef, type SerializeContext } from '@deepseek-ai/cordis-plugin-im-core'
+import { defineMode, ElementRegistry, PlatformError, type LimitViolation, type Mode, type Prepared, type RenderContext, type ResourceKind, type ResourceRef, type SerializeContext } from '@deepseek-ai/cordis-plugin-im-core'
 import type { ClawbotBot } from '../bot.ts'
 import { aesKeyBase64 } from '../crypto.ts'
 import type { IlinkItem } from '../client.ts'
@@ -140,7 +140,12 @@ function serialize(msg: Prepared<ClawbotDraft>, ctx: SerializeContext): ClawbotP
     else if (draft.tag === 'video') item = { type: 5, video_item: { media: mediaRef(resolved), video_size: size } }
     else item = { type: 4, file_item: { media: mediaRef(resolved), file_name: name, len: String(size) } }
   }
+  const bot = ctx.bot as ClawbotBot
   const referrer = ctx.target.referrer as { contextToken?: string } | undefined
+  const contextToken = referrer?.contextToken ?? bot.contextTokenFor(ctx.target.chat.id)
+  if (!contextToken) {
+    throw new PlatformError('invalid', `clawbot: no context token for chat ${ctx.target.chat.id}; a proactive send needs an inbound message from that chat first`)
+  }
   return {
     msg: {
       from_user_id: '',
@@ -148,10 +153,10 @@ function serialize(msg: Prepared<ClawbotDraft>, ctx: SerializeContext): ClawbotP
       client_id: `dsh-clawbot-${randomUUID()}`,
       message_type: 2,
       message_state: 2,
-      ...referrer?.contextToken ? { context_token: referrer.contextToken } : {},
+      context_token: contextToken,
       item_list: [item],
     },
-    base_info: baseInfoOf(ctx.bot as ClawbotBot),
+    base_info: baseInfoOf(bot),
   }
 }
 

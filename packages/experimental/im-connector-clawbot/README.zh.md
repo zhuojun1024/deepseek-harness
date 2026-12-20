@@ -77,6 +77,7 @@ connector 包注册平台（适配器、adapterConfig、扫码 provision、就�
 - iLink bot token 不可刷新；失效需重扫码，由就绪检查与失败回执暴露。
 - `/rm` 是重置+隐藏；聊天存储历史在保留期结束前仍在。
 - `/switch` 只影响命令之后到达的消息；在途回合跑完自身会话。
+- 主动发送（`im_send` 不带引用）复用该聊天最近一条入站消息的 context token 缓存；尚无入站时发送报错，不会静默丢弃。
 
 <a id="dev-note"></a>
 ### 开发备注
