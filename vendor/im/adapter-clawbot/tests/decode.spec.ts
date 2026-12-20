@@ -7,7 +7,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { Satori, type SerializeContext } from '@deepseek-ai/cordis-plugin-im-core'
+import { Satori, type ResourceRef, type SerializeContext } from '@deepseek-ai/cordis-plugin-im-core'
 import { ClawbotBot } from '../src/bot.ts'
 import { Config, type ClawbotConfig } from '../src/config.ts'
 import { messageSession } from '../src/decode.ts'
@@ -83,6 +83,21 @@ describe('text mode media names', () => {
     expect(decodeMediaName('%E7%A7%9F%E5%9F%BA%E5%90%88%E5%90%8C.pdf')).toBe('租基合同.pdf')
     expect(decodeMediaName('plain.pdf')).toBe('plain.pdf')
     expect(decodeMediaName('%E7%')).toBe('%E7%')
+  })
+
+  it('decodes the resolved media name on the wire', async () => {
+    const bot = await newBot()
+    const ref = { kind: 'file', src: 'file:///D:/a.pdf' } as ResourceRef
+    const payload = bot.modes.text.serialize(
+      {
+        draft: { kind: 'media', tag: 'file', ref },
+        resolved: new Map([[ref, { key: 'PARAM', extra: { aesKeyHex: '0'.repeat(32), size: 3, name: '%E7%A7%9F%E5%9F%BA.pdf' } }]]),
+      },
+      serializeContext(bot, { contextToken: 'ctx-1' }),
+    )
+    const [item] = payload.msg.item_list
+    const fileItem = (item as { file_item?: { file_name?: string } }).file_item
+    expect(fileItem?.file_name).toBe('租基.pdf')
   })
 })
 

@@ -150,7 +150,7 @@ function serialize(msg: Prepared<ClawbotDraft>, ctx: SerializeContext): ClawbotP
     if (!resolved) throw new Error(`clawbot: media ${draft.ref.kind} ${draft.ref.src} was not uploaded`)
     const extra = resolved.extra as { aesKeyHex?: string; size?: number; name?: string } | undefined
     const size = extra?.size ?? 0
-    const name = extra?.name ?? draft.name ?? 'file'
+    const name = decodeMediaName(extra?.name ?? draft.name ?? 'file')
     if (draft.tag === 'img') item = { type: 2, image_item: { media: mediaRef(resolved), mid_size: size } }
     else if (draft.tag === 'video') item = { type: 5, video_item: { media: mediaRef(resolved), video_size: size } }
     else item = { type: 4, file_item: { media: mediaRef(resolved), file_name: name, len: String(size) } }
