@@ -1,6 +1,7 @@
 /**
- * Outbound media pipeline regressions: the CDN upload must use the protocol's PUT (a POST answers 405 and the bot
- * reads that as a platform refusal), and the ciphertext body carries the octet-stream content type.
+ * Outbound media pipeline regressions per 2.6.6/2.9.1: the `getuploadurl` body carries the wire field names
+ * (filekey/rawsize/rawfilemd5/filesize/aeskey, media_type 3=FILE), the ciphertext reaches the CDN with a POST
+ * and the octet-stream content type, and the 200 `x-encrypted-param` becomes the resolved key.
  */
 
 import { afterEach, describe, expect, it } from 'vitest'
@@ -18,10 +19,10 @@ describe('uploadMedia CDN transport', () => {
   it('puts the ciphertext with the octet-stream content type', async () => {
     const config: ClawbotConfig = Config({ botToken: 'secret', ilinkBotId: 'bot-1' } as ClawbotConfig)
     const client = new IlinkClient(config)
-    const calls: { url: string; method: string; contentType: string | null }[] = []
+    const calls: { url: string; method: string; contentType: string | null; body?: string }[] = []
     globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
       const target = String(url)
-      calls.push({ url: target, method: init?.method ?? 'GET', contentType: new Headers(init?.headers).get('content-type') })
+      calls.push({ url: target, method: init?.method ?? 'GET', contentType: new Headers(init?.headers).get('content-type'), body: typeof init?.body === 'string' ? init.body : undefined })
       if (target.includes('getuploadurl')) {
         return new Response(JSON.stringify({ upload_full_url: 'https://cdn.test/upload' }), { status: 200, headers: { 'content-type': 'application/json' } })
       }
@@ -41,9 +42,14 @@ describe('uploadMedia CDN transport', () => {
         cache: {},
       },
     )
-    const put = calls.at(-1)
-    expect(put?.method).toBe('PUT')
-    expect(put?.contentType).toBe('application/octet-stream')
+    const upload = calls.at(-1)
+    expect(upload?.method).toBe('POST')
+    expect(upload?.contentType).toBe('application/octet-stream')
     expect(resolved.key).toBe('PARAM')
+    const request = calls.find((call) => call.url.includes('getuploadurl'))
+    const wire = JSON.parse(request?.body ?? '{}') as Record<string, unknown>
+    expect(wire).toMatchObject({ filekey: expect.any(String), media_type: 3, rawsize: 3, filesize: 16, no_need_thumb: true })
+    expect(wire.rawfilemd5).toMatch(/^[0-9a-f]{32}$/)
+    expect(wire.aeskey).toMatch(/^[0-9a-f]{32}$/)
   })
 })

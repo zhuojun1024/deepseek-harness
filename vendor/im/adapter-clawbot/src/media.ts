@@ -1,5 +1,5 @@
 /**
- * iLink media pipeline: the outbound AES-128-ECB upload (random keys, `getuploadurl`, CDN PUT with the official
+ * iLink media pipeline: the outbound AES-128-ECB upload (random keys, `getuploadurl`, CDN POST with the official
  * retry policy) and the inbound download + decrypt into a local file the resource fetcher can read. Secrets stay
  * out of every message built here.
  *
@@ -15,14 +15,14 @@ import { DEFAULT_CDN_BASE_URL } from './config.ts'
 import { decryptEcb, encodeHex, encryptEcb, md5Hex, randomHexKey } from './crypto.ts'
 import { IlinkError } from './errors.ts'
 
-/** CDN `UploadMediaType` enum per resource kind. */
-export const MEDIA_TYPE: Record<ResourceKind, number> = { image: 3, audio: 4, video: 1, file: 2 }
+/** CDN `UploadMediaType` enum per resource kind (2.6.6: 1=IMAGE, 2=VIDEO, 3=FILE, 4=VOICE). */
+export const MEDIA_TYPE: Record<ResourceKind, number> = { image: 1, video: 2, file: 3, audio: 4 }
 
-/** Attempts for one CDN PUT on network errors and 5xx (official policy: at most 3). */
+/** Attempts for one CDN POST on network errors and 5xx (official policy: at most 3). */
 const CDN_ATTEMPTS = 3
 
 /**
- * Upload one resource reference: encrypt under a fresh AES key, reserve a CDN slot, PUT the ciphertext.
+ * Upload one resource reference: encrypt under a fresh AES key, reserve a CDN slot, POST the ciphertext.
  *
  * @param client - the iLink client of the bot.
  * @param toUserId - peer user id of the publication.
@@ -43,8 +43,9 @@ export async function uploadMedia(
   const encrypted = encryptEcb(raw, encodeHex(aesKeyHex))
   const slot = await client.getUploadUrl({
     toUserId,
+    filekey,
     mediaType: MEDIA_TYPE[ref.kind],
-    fileSize: raw.length,
+    rawSize: raw.length,
     encryptedSize: encrypted.length,
     fileMd5: md5Hex(raw),
     aesKeyHex,
@@ -57,7 +58,7 @@ export async function uploadMedia(
 }
 
 /**
- * PUT the ciphertext: 4xx fails at once, network errors and 5xx retry up to {@link CDN_ATTEMPTS}.
+ * POST the ciphertext: 4xx fails at once, network errors and 5xx retry up to {@link CDN_ATTEMPTS}.
  *
  * @param url - upload URL (full or joined).
  * @param body - ciphertext bytes.
@@ -69,7 +70,7 @@ async function putCdn(url: string, body: Uint8Array, signal: AbortSignal): Promi
   for (let attempt = 0; attempt < CDN_ATTEMPTS; attempt++) {
     try {
       const response = await fetch(url, {
-        method: 'PUT',
+        method: 'POST',
         headers: { 'Content-Type': 'application/octet-stream' },
         body: Buffer.from(body),
         signal,

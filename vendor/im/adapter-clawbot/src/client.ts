@@ -74,14 +74,20 @@ export interface IlinkItem {
   video_item?: Record<string, unknown>
 }
 
-/** Parameters of `getuploadurl`. */
+/** Parameters of `getuploadurl` (2.6.6 wire names). */
 export interface UploadUrlRequest {
   toUserId: string
-  /** Media type enum: 3=image, 4=voice, 1=video, 2=file (CDN `UploadMediaType`). */
+  /** 16-byte random file key, hex. */
+  filekey: string
+  /** Media type enum: 1=image, 2=video, 3=file, 4=voice. */
   mediaType: number
-  fileSize: number
+  /** Plaintext byte count. */
+  rawSize: number
+  /** Ciphertext byte count (PKCS#7 padded). */
   encryptedSize: number
+  /** Plaintext MD5 hex. */
   fileMd5: string
+  /** 16-byte AES key, hex. */
   aesKeyHex: string
 }
 
@@ -270,12 +276,14 @@ export class IlinkClient {
    */
   async getUploadUrl(request: UploadUrlRequest, signal?: AbortSignal): Promise<UploadUrl> {
     const json = await this.post<Record<string, unknown>>('getuploadurl', {
-      to_user_id: request.toUserId,
+      filekey: request.filekey,
       media_type: request.mediaType,
-      file_size: request.fileSize,
-      encrypted_file_size: request.encryptedSize,
-      md5: request.fileMd5,
-      aes_key: request.aesKeyHex,
+      to_user_id: request.toUserId,
+      rawsize: request.rawSize,
+      rawfilemd5: request.fileMd5,
+      filesize: request.encryptedSize,
+      no_need_thumb: true,
+      aeskey: request.aesKeyHex,
     }, { signal })
     return {
       ...pick(json, 'upload_param', 'uploadParam'),
