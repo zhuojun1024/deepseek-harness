@@ -69,7 +69,7 @@ async function putCdn(url: string, body: Uint8Array, signal: AbortSignal): Promi
   for (let attempt = 0; attempt < CDN_ATTEMPTS; attempt++) {
     try {
       const response = await fetch(url, {
-        method: 'POST',
+        method: 'PUT',
         headers: { 'Content-Type': 'application/octet-stream' },
         body: Buffer.from(body),
         signal,
