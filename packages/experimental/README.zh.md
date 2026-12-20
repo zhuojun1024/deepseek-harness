@@ -96,6 +96,7 @@ kind: "package-group"
 | [`im-connector`](im-connector/README.zh.md) | 运行时创建的 IM 机器人：平台注册、机器人密钥、适配器与接纳规则 | `ctx.imConnector` |
 | [`im-connector-lark`](im-connector-lark/README.zh.md) | IM 接入的飞书/Lark 平台：扫码注册应用与就绪检查 | — |
 | [`im-connector-qq`](im-connector-qq/README.zh.md) | IM 接入的 QQ 平台：扫码绑定机器人与凭据检查 | — |
+| [`im-connector-clawbot`](im-connector-clawbot/README.zh.md) | IM 接入的微信 ClawBot 平台：扫码绑定、就绪检查与会话命令层 | — |
 | [`client-ui-im-connector`](client-ui-im-connector/README.zh.md) | IM Bundle 的机器人页面：扫码或凭据创建、编辑准入与调度会话、检查就绪 | `ctx.imConnectorController` |
 | [`im-bundle`](im-bundle/README.zh.md) | 需显式安装的飞书/Lark 与 QQ IM 自动化层，机器人在运行时创建 | — |
 | [`tool-worktree`](tool-worktree/README.zh.md) | 创建并进入工作树的可选 bundle 与模型工具 | `ctx.tools` |

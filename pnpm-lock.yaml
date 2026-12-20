@@ -14254,6 +14254,46 @@ importers:
         specifier: workspace:*
         version: link:../../storage/storage-domain
 
+  packages/experimental/im-connector-clawbot:
+    dependencies:
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/cordis-plugin-http':
+        specifier: workspace:~
+        version: link:../../../vendor/http
+      '@deepseek-ai/cordis-plugin-im-adapter-clawbot':
+        specifier: workspace:~
+        version: link:../../../vendor/im/adapter-clawbot
+      '@deepseek-ai/cordis-plugin-im-core':
+        specifier: workspace:~
+        version: link:../../../vendor/im/core
+      '@deepseek-ai/dsh-authorization':
+        specifier: workspace:*
+        version: link:../../credentials/authorization
+      '@deepseek-ai/dsh-credentials':
+        specifier: workspace:*
+        version: link:../../credentials/credentials
+      '@deepseek-ai/dsh-im':
+        specifier: workspace:*
+        version: link:../im
+      '@deepseek-ai/dsh-im-connector':
+        specifier: workspace:*
+        version: link:../im-connector
+      '@deepseek-ai/dsh-session':
+        specifier: workspace:*
+        version: link:../../core/session
+      '@deepseek-ai/dsh-storage-domain':
+        specifier: workspace:*
+        version: link:../../storage/storage-domain
+
   packages/experimental/im-connector-lark:
     dependencies:
       '@deepseek-ai/schemastery':
@@ -24971,6 +25011,25 @@ importers:
       '@deepseek-ai/cordis-plugin-logger-console':
         specifier: workspace:~
         version: link:../logger-console
+
+  vendor/im/adapter-clawbot:
+    dependencies:
+      '@deepseek-ai/schemastery':
+        specifier: link:../../schemastery
+        version: link:../../schemastery
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../cordis
+      '@deepseek-ai/cordis-plugin-http':
+        specifier: workspace:~
+        version: link:../../http
+      '@deepseek-ai/cordis-plugin-im-core':
+        specifier: workspace:~
+        version: link:../core
+      '@deepseek-ai/satori-element':
+        specifier: workspace:~
+        version: link:../element
 
   vendor/im/adapter-lark:
     dependencies:
