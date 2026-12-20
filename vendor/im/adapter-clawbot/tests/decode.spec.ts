@@ -1,7 +1,8 @@
 /**
  * Decode and serialize regressions of the ClawBot adapter: inbound text stays top-level inline children so the IM
  * host's slash-command parser reads `/name` on installed host versions that only inspect the top level, and
- * `serialize` falls back to the per-chat context-token cache when the send target carries no referrer.
+ * `serialize` falls back to the per-chat context-token cache when the send target carries no referrer, and
+ * outbound file names decode the percent-encoded `file:` basename back to the written name.
  */
 
 import { afterEach, describe, expect, it } from 'vitest'
@@ -10,6 +11,7 @@ import { Satori, type SerializeContext } from '@deepseek-ai/cordis-plugin-im-cor
 import { ClawbotBot } from '../src/bot.ts'
 import { Config, type ClawbotConfig } from '../src/config.ts'
 import { messageSession } from '../src/decode.ts'
+import { decodeMediaName } from '../src/modes/text.ts'
 import type { IlinkMessage } from '../src/client.ts'
 
 const CHAT = 'user-self'
@@ -73,6 +75,14 @@ describe('decode', () => {
     await messageSession(bot, textMessage('hi', 'ctx-9'), new AbortController().signal)
     expect(bot.contextTokenFor(CHAT)).toBe('ctx-9')
     expect((await newBot()).contextTokenFor(CHAT)).toBeUndefined()
+  })
+})
+
+describe('text mode media names', () => {
+  it('decodes a percent-encoded file: basename back to the written name', () => {
+    expect(decodeMediaName('%E7%A7%9F%E5%9F%BA%E5%90%88%E5%90%8C.pdf')).toBe('租基合同.pdf')
+    expect(decodeMediaName('plain.pdf')).toBe('plain.pdf')
+    expect(decodeMediaName('%E7%')).toBe('%E7%')
   })
 })
 

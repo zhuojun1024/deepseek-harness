@@ -64,10 +64,25 @@ function block(nodes: readonly ClawbotNode[]): ClawbotNode[] {
   return [BLOCK, ...nodes, BLOCK]
 }
 
+/**
+ * Decode a percent-encoded URL basename back to the file name the caller wrote.
+ *
+ * @param value - a basename taken from a `file:` URL pathname.
+ * @returns the decoded name, or the input when it is not valid percent encoding.
+ */
+export function decodeMediaName(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
 /** The media node of one `img audio video file` element. */
 function mediaNode(el: Element<'img' | 'audio' | 'video' | 'file'>, ctx: RenderContext<ClawbotTypes>): MediaNode {
   const attrs = el.attrs as { src: string; alt?: string; name?: string }
-  const name = attrs.name ?? attrs.alt ?? attrs.src.split('/').pop()
+  const base = attrs.src.split('/').pop()
+  const name = attrs.name ?? attrs.alt ?? (base === undefined ? undefined : decodeMediaName(base))
   return {
     kind: 'media',
     tag: el.type,

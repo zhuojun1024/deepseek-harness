@@ -78,6 +78,7 @@ connector 包注册平台（适配器、adapterConfig、扫码 provision、就�
 - `/rm` 是重置+隐藏；聊天存储历史在保留期结束前仍在。
 - `/switch` 只影响命令之后到达的消息；在途回合跑完自身会话。
 - 主动发送（`im_send` 不带引用）复用该聊天最近一条入站消息的 context token 缓存；尚无入站时发送报错，不会静默丢弃。
+- 入站媒体由适配器本地化到主机临时路径，因此部署需在其 `im` 行开启 `media.source.file`，入站消息才能把这些 `file:` 源带入会话。
 
 <a id="dev-note"></a>
 ### 开发备注
