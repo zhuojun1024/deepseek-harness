@@ -3,38 +3,35 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/experimental/im-connector-clawbot/README.md
 /:
-  en: 6291da07c0fd2751
-  zh: 1926e25798ab45c4
+  en: bfc205a05a7dfd3a
+  zh: bd66d44603b08611
 /deepseek-ai-dsh-im-connector-clawbot:
   en: eeee8df3c4d91dbf
   zh: 5ac4116e98729a08
 /deepseek-ai-dsh-im-connector-clawbot/summary:
-  en: 2137d4651573340f
-  zh: 6712eeb3e6d1c7f3
+  en: 6cf83dd97eff1d89
+  zh: c1572c238d23e433
 /deepseek-ai-dsh-im-connector-clawbot/table-of-contents:
   en: d152484eb41ac6b4
   zh: e88af1dc0aae639d
 /deepseek-ai-dsh-im-connector-clawbot/use-this-package:
-  en: 1a320799195717a5
-  zh: c387e689ba708e6b
-/deepseek-ai-dsh-im-connector-clawbot/use-this-package/commands:
-  en: 166b28e1f502be29
-  zh: d60d6cd4e3fa62b5
+  en: b46b4f894c5b1e4c
+  zh: 31956856df61a178
 /deepseek-ai-dsh-im-connector-clawbot/understand-the-implementation:
-  en: f66d955bd4172b6d
-  zh: f0159c72c0a141b1
+  en: 380d95361a928b2a
+  zh: b3e50535caa1d40e
 /deepseek-ai-dsh-im-connector-clawbot/further-exploration:
-  en: 3dd3eabd080b7ea4
-  zh: f87c2e1e3d30026e
+  en: 17137d1eac3e8503
+  zh: 34d958c88837e53d
 /deepseek-ai-dsh-im-connector-clawbot/model-experience:
-  en: 1ee4f8c416c06bfa
-  zh: f43e4c154be54b77
+  en: 31b7384d2769751f
+  zh: 5a6277a25c75bbf1
 /deepseek-ai-dsh-im-connector-clawbot/model-experience/kv-cache-effect:
-  en: e111a236cb222905
-  zh: 77820c737fcc112b
+  en: aeb7b1b1b87b37c5
+  zh: 936675d6a45ffce4
 /deepseek-ai-dsh-im-connector-clawbot/known-limitations-and-deferred-work:
-  en: 7c8a37eb2338f6ef
-  zh: 86a2d8d323233754
+  en: 4c95dbaa337e159b
+  zh: 6943b992c185c06f
 /deepseek-ai-dsh-im-connector-clawbot/known-limitations-and-deferred-work/dev-note:
-  en: 640d4435453981f2
-  zh: 99b3119aa65e6927
+  en: 3f65776cdc8cb9de
+  zh: e766418a1054b2e8

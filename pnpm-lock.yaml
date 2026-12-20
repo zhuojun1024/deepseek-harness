@@ -14287,9 +14287,6 @@ importers:
       '@deepseek-ai/dsh-im-connector':
         specifier: workspace:*
         version: link:../im-connector
-      '@deepseek-ai/dsh-session':
-        specifier: workspace:*
-        version: link:../../core/session
       '@deepseek-ai/dsh-storage-domain':
         specifier: workspace:*
         version: link:../../storage/storage-domain
