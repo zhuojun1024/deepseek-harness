@@ -51,20 +51,35 @@ export class ClawbotCommands {
   private readonly strings: ClawbotStrings
   private readonly chains = new Map<string, Promise<unknown>>()
   private readonly ready: Promise<ClawbotChatsDomain>
-  private openReady!: (domain: ClawbotChatsDomain) => void
+  private settleReady!: (domain: ClawbotChatsDomain) => void
+  private failReady!: (error: Error) => void
   private domain: ClawbotChatsDomain | undefined
 
   constructor(readonly ctx: Context, readonly config: ClawbotConnectorConfig) {
     this.strings = stringsOf(config.locale)
-    this.ready = new Promise<ClawbotChatsDomain>((resolve) => { this.openReady = resolve })
+    this.ready = new Promise<ClawbotChatsDomain>((resolve, reject) => {
+      this.settleReady = domain => resolve(domain)
+      this.failReady = error => reject(error)
+    })
     this.ready.catch(() => {})
   }
 
-  /** Open the override registry. */
+  /** Open the override registry; a failure or a stall rejects `ready` so the waterfall fails loud. */
   start(): Promise<void> {
+    const settle = this.settleReady
+    const fail = this.failReady
+    const timeout = setTimeout(() => {
+      fail(new Error('clawbot: chats registry open stalled past 15s'))
+    }, 15_000)
+    timeout.unref?.()
     return this.ctx.storageDomain.open(clawbotChatsDomain).then((domain) => {
+      clearTimeout(timeout)
       this.domain = domain
-      this.openReady(domain)
+      settle(domain)
+    }, (error: unknown) => {
+      clearTimeout(timeout)
+      this.ctx.logger.error('clawbot: chats registry failed to open: %s', String(error))
+      fail(error instanceof Error ? error : new Error(String(error)))
     })
   }
 
