@@ -76,10 +76,11 @@ export async function bootClawbot(
   sources.provide({ id: 'weixin', bot: 'fake:bot', writable: true })
   ctx.on('satori/receive', session => intake.receive(session))
   // The plugin only reads `ctx.im.sessions`; the send funnel has its own package tests.
-  ctx.provide('im', { sessions: base.host })
+  ctx.provide('im', { sessions: base.host, agentHost: base.agents })
   const platforms: unknown[] = []
   ctx.provide('imConnector', {
     registerPlatform: (platform: unknown) => { platforms.push(platform); return () => {} },
+    list: () => [{ appId: 'fake:bot|user-self', label: '卓君' }],
   })
   await ctx.plugin(plugin, Config({ locale: options.locale }))
   const harness: ClawbotHarness = {

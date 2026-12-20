@@ -22,6 +22,15 @@
     },
     {
       "path": "../im-connector"
+    },
+    {
+      "path": "../im"
+    },
+    {
+      "path": "../../storage/storage-domain"
+    },
+    {
+      "path": "../../session/session-title"
     }
   ]
 }

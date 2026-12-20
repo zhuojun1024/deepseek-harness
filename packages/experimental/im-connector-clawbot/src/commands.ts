@@ -14,6 +14,7 @@ import { z } from 'zod'
 import type { Context } from '@deepseek-ai/cordis'
 import { defineDomain, domainTable, type Domain } from '@deepseek-ai/dsh-storage-domain'
 import type { ImChatKey, ImMessageEvent, ImOutcome, ImSessionRecord } from '@deepseek-ai/dsh-im'
+import type {} from '@deepseek-ai/dsh-session-title'
 import type { ClawbotConnectorConfig } from './config.ts'
 import { stringsOf, type ClawbotStrings } from './locale.ts'
 
@@ -92,6 +93,7 @@ export class ClawbotCommands {
         const list = this.ctx.im.sessions.forChat(chat)
         const reply = await this.decide(command.name, command.rawInput, chat, list, message.key, domain.table('chats'))
         await event.reply(reply, { operationId: `${BY}:reply:${message.key}` })
+        await this.nameSession(chat)
         return { kind: 'handled', by: BY }
       })
     }
@@ -107,13 +109,46 @@ export class ClawbotCommands {
             media: true,
           })
         })
+        await this.nameSession(chat)
         return { kind: 'handled', by: BY }
       }
     }
-    return next()
+    const outcome = await next()
+    await this.nameSession(chat)
+    return outcome
   }
 
   // -------------------------------------------------------------------------------------------------------------
+
+  /**
+   * Give the chat's hosted session a readable title once, so the sidebar lists it by name instead of
+   * "untitled". Best-effort: without a live session or a first user message the session stays untitled.
+   *
+   * @param chat - the chat whose session should carry a title.
+   */
+  private async nameSession(chat: ImChatKey): Promise<void> {
+    const list = this.ctx.im.sessions.forChat(chat)
+    const primary = list[0]
+    if (primary === undefined) return
+    const session = this.ctx.im.agentHost.live(primary.sessionId)?.session
+    if (session === undefined) return
+    const events = await session.readEvents()
+    if (events.some(event => event.type === 'session/title')) return
+    const first = events.find(event => event.type === 'user/message')
+    if (first === undefined) return
+    session.append('session/title', {
+      title: this.titleFor(chat),
+      messageSeqs: [first.seq],
+      source: { kind: 'fallback' },
+    })
+  }
+
+  /** Readable title of one chat: the bound bot's label under the platform name. */
+  private titleFor(chat: ImChatKey): string {
+    const appId = chat.startsWith('clawbot:') ? chat.slice('clawbot:'.length).split('|')[0] ?? chat : chat
+    const label = this.ctx.imConnector.list().find(bot => bot.appId === appId)?.label
+    return label === undefined ? this.strings.chatTitleFallback : `${this.strings.chatTitle} · ${label}`
+  }
 
   /** Compute the reply of one command. */
   private async decide(

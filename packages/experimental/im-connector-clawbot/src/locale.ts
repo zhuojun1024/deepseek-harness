@@ -13,6 +13,8 @@ export interface ClawbotStrings {
   invalidIndex: string
   noSession: string
   listTitle: string
+  chatTitle: string
+  chatTitleFallback: string
 }
 
 const ZH: ClawbotStrings = {
@@ -23,6 +25,8 @@ const ZH: ClawbotStrings = {
   invalidIndex: '编号无效。',
   noSession: '该聊天还没有会话。',
   listTitle: '会话列表：',
+  chatTitle: '微信',
+  chatTitleFallback: '微信会话',
 }
 
 const EN: ClawbotStrings = {
@@ -33,6 +37,8 @@ const EN: ClawbotStrings = {
   invalidIndex: 'Invalid number.',
   noSession: 'This chat has no session yet.',
   listTitle: 'Sessions:',
+  chatTitle: 'WeChat',
+  chatTitleFallback: 'WeChat session',
 }
 
 /**

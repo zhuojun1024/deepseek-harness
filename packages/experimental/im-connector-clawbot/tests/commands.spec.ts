@@ -53,6 +53,12 @@ function activeOf(harness: ClawbotHarness): string | undefined {
   return harness.base.pool.media.get('im_clawbot_chats')?.tables.get('chats')?.get(CHAT_KEY)?.active
 }
 
+/** The `session/title` events of one session, as written by the naming step. */
+function titlesOf(harness: ClawbotHarness, sessionId: ImSessionRecord['sessionId']): Array<{ title: string }> {
+  const session = harness.base.agents.live(sessionId)?.session
+  return (session?.snapshotEvents() ?? []).filter(event => event.type === 'session/title').map(event => event.data)
+}
+
 describe('routing', () => {
   it('passes unknown commands on to the next listener', async () => {
     const harness = await bootClawbot()
@@ -66,6 +72,16 @@ describe('routing', () => {
     const harness = await bootClawbot()
     expect(harness.platforms).toHaveLength(1)
     expect(harness.platforms[0]).toMatchObject({ id: 'clawbot' })
+  })
+
+  it('names the chat session once with the bound bot label', async () => {
+    const harness = await bootClawbot()
+    const record = await ensureShared(harness)
+    await harness.receive(inbound('/switch 1'))
+    await harness.receive(inbound('你好'))
+    expect(titlesOf(harness, record.sessionId).map(t => t.title)).toEqual(['微信 · 卓君'])
+    await harness.receive(inbound('还在吗'))
+    expect(titlesOf(harness, record.sessionId)).toHaveLength(1)
   })
 
   it('records its outcome so a redelivery of the same event does not run again', async () => {
