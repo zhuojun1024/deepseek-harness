@@ -3,6 +3,10 @@
  * configuration resolves through the Core rc.12 intercept API the vendored http 1.6.0 source uses.
  */
 import { createServer, type IncomingHttpHeaders } from 'node:http'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import Http from '@deepseek-ai/cordis-plugin-http'
@@ -110,6 +114,23 @@ describe('cordis http request configuration', () => {
       expect(captured[0]?.headers['x-service']).toBe('service')
     } finally {
       await close()
+    }
+  })
+})
+
+describe('cordis http scheme listeners', () => {
+  it('reads a file: URL through http.get despite the lowercase convenience method', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'vendor-http-file-'))
+    const file = join(dir, 'probe.bin')
+    await writeFile(file, new Uint8Array([1, 2, 3]))
+    const ctx = new Context()
+    contexts.push(ctx)
+    try {
+      await ctx.plugin(Http)
+      const blob = await ctx.http<Blob>(pathToFileURL(file).href, { responseType: 'blob' })
+      expect(new Uint8Array(await blob.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]))
+    } finally {
+      await rm(dir, { recursive: true, force: true })
     }
   })
 })
