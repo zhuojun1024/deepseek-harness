@@ -19,7 +19,7 @@ describe('uploadMedia CDN transport', () => {
   it('puts the ciphertext with the octet-stream content type', async () => {
     const config: ClawbotConfig = Config({ botToken: 'secret', ilinkBotId: 'bot-1' } as ClawbotConfig)
     const client = new IlinkClient(config)
-    const calls: { url: string; method: string; contentType: string | null; body?: string }[] = []
+    const calls: { url: string; method: string; contentType: string | null; body: string | undefined }[] = []
     globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
       const target = String(url)
       calls.push({ url: target, method: init?.method ?? 'GET', contentType: new Headers(init?.headers).get('content-type'), body: typeof init?.body === 'string' ? init.body : undefined })
@@ -39,7 +39,7 @@ describe('uploadMedia CDN transport', () => {
         target: { chat: { id: 'user-1', type: 'direct' } },
         signal: new AbortController().signal,
         fetch: async () => ({ data: new Uint8Array([1, 2, 3]), name: 'local.pdf' }),
-        cache: {},
+        cache: { get: () => undefined, set: () => {} },
       },
     )
     const upload = calls.at(-1)

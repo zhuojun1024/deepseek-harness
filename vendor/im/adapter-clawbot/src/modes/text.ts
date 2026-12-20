@@ -157,7 +157,7 @@ function serialize(msg: Prepared<ClawbotDraft>, ctx: SerializeContext): ClawbotP
   }
   const bot = ctx.bot as ClawbotBot
   const referrer = ctx.target.referrer as { contextToken?: string } | undefined
-  const contextToken = referrer?.contextToken ?? bot.contextTokenFor(ctx.target.chat.id)
+  const contextToken = referrer?.contextToken || bot.contextTokenFor(ctx.target.chat.id)
   if (!contextToken) {
     throw new PlatformError('invalid', `clawbot: no context token for chat ${ctx.target.chat.id}; a proactive send needs an inbound message from that chat first`)
   }

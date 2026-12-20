@@ -57,7 +57,7 @@ describe('decode', () => {
     const bot = await newBot()
     const session = await messageSession(bot, textMessage('/list now', 'ctx-1'), new AbortController().signal)
     expect(session).toBeDefined()
-    const content = session?.message.content
+    const content = session?.message?.content
     expect(content?.type).toBe('message')
     const head = content?.children[0]
     expect(head?.type).toBe('text')
