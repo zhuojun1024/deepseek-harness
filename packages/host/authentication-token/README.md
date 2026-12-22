@@ -34,8 +34,11 @@ Mount this function plugin beside Connection and Credentials. It also injects `c
 | `browserLogout` | `revoke` | Allow remote Token logout for online and offline devices. Set to `none` to disable it. |
 | `logoutRealm` | Listener protocol and port | Credential directory for this listener. Set a stable name to keep the same directory if a reverse proxy moves its listener. |
 | `logoutCloseTimeoutMs` | `3000` | Milliseconds to wait for a login’s WebSockets to close after its credential is revoked, before forcing closure. |
+| `permanentToken` | none | Long-lived launch token accepted at the root exchange and `/connect` in addition to the per-process token |
 
 Configure `printUrl` and `openBrowser` on the WebApp runtime, not this plugin. Authentication remains available without startup publication.
+
+The optional `permanentToken` is accepted alongside the per-process token at both exchanges. It is a full-owner bearer kept in deployment secret storage, requires at least 32 printable ASCII characters, is never printed, persisted, or written to diagnostics, and a changed or removed value takes effect when the plugin reloads.
 
 A root request carrying the launch-token query is handled by the original token exchange: successful `GET /` returns 303 with a Cookie and redirects to `./`; invalid credentials return 401. Requests on other paths continue to their route owner. When WebApp collects entries after readiness, this plugin appends its process token to the supplied base URL while preserving its authority, path, and other query fields. The contributed entry is eligible for automatic opening. Token neither reads WebApp services nor owns printing, readiness, or the native browser opener.
 

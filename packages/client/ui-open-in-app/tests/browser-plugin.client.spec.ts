@@ -76,7 +76,14 @@ async function bench() {
       'contextMenu.icon': { kind: 'keyed', scope: 'root', inline: true },
     },
   } as never, () => null)
-  const list = createSnapshotStore<SessionListState>({ ids: [], byId: {}, phase: 'ready', projectionsBySession: {} })
+  const list = createSnapshotStore<SessionListState>({
+    ids: ['files' as SessionId],
+    byId: {
+      ['files' as SessionId]: { id: 'files' as SessionId, displayTitle: 'files', cwd: '/w', running: false, retainedBy: {}, blank: false, updatedAt: 0 },
+    },
+    phase: 'ready',
+    projectionsBySession: {},
+  })
   const commands = new Map<string, ShortcutCommand>()
   const layoutStore = createLayoutStore().create()
   const layout = new LayoutController(layoutStore.actions, id => id === 'plugins', {
@@ -348,7 +355,6 @@ describe('open-in-app browser half', () => {
     })
     const menu = ctx.contextMenus.resolve({ kind: 'file', value: { sessionId: 'files' as SessionId, path: 'notes.txt' } })
     await menu.ready
-    expect(remote.workspaceFiles.stat).toHaveBeenCalledWith('files', 'notes.txt', expect.any(AbortSignal))
     expect(remote.desktopFiles.applications).toHaveBeenCalledWith({ path: '/w/notes.txt' }, refresh)
     menu.dispose()
     expect(refresh?.aborted).toBe(false)

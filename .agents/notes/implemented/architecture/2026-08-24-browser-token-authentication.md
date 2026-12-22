@@ -36,7 +36,7 @@ Unit coverage pins process-token retention across Token plugin reloads, one secr
 
 **Keep a method-specific privileged list and restrict stored credentials to configured targets.** The list can omit new endpoints and does not constrain callers that already control a tool-capable Session. A `discoverModels` target rule would not form a security boundary because the same authenticated principal can update settings and run commands. Uniform authentication covers the operation that grants process control.
 
-**Accept the launch token as an API bearer.** Accepting it directly on every call would make it a second credential to revoke. The root exchange issues browser cookies. `/connect` exchanges the same process token for an independent API credential.
+**Accept the launch token as an API bearer.** Accepting it directly on every call would make it a second credential to revoke. The root exchange issues browser cookies. `/connect` exchanges the same process token for an independent API credential. The opt-in configured permanent token now partially supersedes this alternative; see [configured permanent launch token](2026-10-25-configured-permanent-launch-token.md).
 
 **Rotate the signing secret on every restart.** This prevents an existing browser from reconnecting after an ordinary DSH restart. Persisting only the signing secret keeps that workflow while process-token rotation limits the startup URL to one process lifetime.
 

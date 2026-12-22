@@ -17,7 +17,7 @@ export const name = 'host-authentication-token'
 /** Services owning request admission and the persistent signing key. */
 export const inject = ['connection', 'connection.authentication', 'credentials']
 
-/** Default browser and API cookie lifetime. */
+/** Default browser authentication configuration. */
 export interface Config {
   /** Absolute cookie lifetime in days; default 30. */
   cookieMaxAgeDays: number
@@ -27,26 +27,33 @@ export interface Config {
   logoutRealm?: string
   /** Time to wait for graceful mux closure after Token commits a device revocation. */
   logoutCloseTimeoutMs?: number
+  /**
+   * Long-lived launch token accepted at the root exchange and `/connect` in
+   * addition to the per-process token. Use deployment secret storage and change
+   * it to revoke the previous value. Omit to accept only the per-process token.
+   */
+  permanentToken?: string
 }
 
 type ResolvedConfig = Config & Required<Pick<Config, 'browserLogout' | 'logoutCloseTimeoutMs'>>
 
-/** Validate Cookie lifetime, logout policy and transport deadlines. */
+/** Validate Cookie lifetime, logout policy, transport deadlines and launch-token strength. */
 export const Config: z<Partial<Config>, ResolvedConfig> = z.object({
   cookieMaxAgeDays: z.natural().min(1).default(30),
   browserLogout: z.union(['none', 'revoke']).default('revoke'),
   logoutRealm: z.string().min(1),
   logoutCloseTimeoutMs: z.natural().min(1).max(2_147_483_647).default(3000),
+  permanentToken: z.string().min(32).pattern(/^[\x21-\x7e]+$/u).role('secret').required(false),
 })
 
 /**
  * Register the token provider and its optional Web transport integration.
  * @param ctx - plugin scope owning browser and API Peers and registrations.
- * @param config - validated browser and API cookie lifetime.
+ * @param config - validated browser authentication configuration.
  */
 export async function apply(ctx: Context, config: Config): Promise<void> {
   const resolved = Config(config)
-  const auth = await BrowserAuth.create(ctx[Context.root], ctx.credentials, resolved.cookieMaxAgeDays)
+  const auth = await BrowserAuth.create(ctx[Context.root], ctx.credentials, resolved.cookieMaxAgeDays, resolved.permanentToken)
   const apiPeers = new Map<PeerScope['id'], PeerScope>()
   const peers = new TokenLoginPeers(ctx, resolved.logoutCloseTimeoutMs)
   const directory = (): string => {

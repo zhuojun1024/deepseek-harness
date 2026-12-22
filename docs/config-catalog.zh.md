@@ -2581,7 +2581,7 @@ export interface Config {
 - `source`: [`packages/host/authentication-token/src/index.ts`](../packages/host/authentication-token/src/index.ts)
 
 ```ts config-catalog
-/** Default browser and API cookie lifetime. */
+/** Default browser authentication configuration. */
 export interface Config {
   /** Absolute cookie lifetime in days; default 30. */
   cookieMaxAgeDays: number
@@ -2591,6 +2591,12 @@ export interface Config {
   logoutRealm?: string
   /** Time to wait for graceful mux closure after Token commits a device revocation. */
   logoutCloseTimeoutMs?: number
+  /**
+   * Long-lived launch token accepted at the root exchange and `/connect` in
+   * addition to the per-process token. Use deployment secret storage and change
+   * it to revoke the previous value. Omit to accept only the per-process token.
+   */
+  permanentToken?: string
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-host-authentication-token -->
@@ -3083,6 +3089,13 @@ export interface PiAiProviderProfile {
   defaultInput?: PiAiModality[]
   /** Provider request headers, validated against Fetch when the profile resolves; Harness attribution wins reserved names. */
   headers?: Record<string, string>
+  /**
+   * When set, the adapter sends this header name with the current session id as
+   * its value on every request. Providers that route or optimise by
+   * per-conversation affinity (e.g. OpenCode Go's `x-opencode-session`) use
+   * this instead of a static `headers` entry to get a unique id per session.
+   */
+  sessionHeader?: string
   /** Provider-neutral pi-ai reasoning level. */
   reasoning?: ModelThinkingLevel
   /** Token budgets used by reasoning providers that support them. */

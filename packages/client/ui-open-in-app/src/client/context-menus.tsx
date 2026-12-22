@@ -1,6 +1,6 @@
 /** Native path and URL menu contributions, independent of their trigger components. */
 import { useState } from 'react'
-import { IconRightUpOutlineRegular, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconRightUpOutlineRegular, isMobileDevice, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { Context } from '@deepseek-ai/cordis'
 import type { ContextMenuTargetMap, MenuAction } from '@deepseek-ai/dsh-client-ui-context-menu/client'
@@ -18,7 +18,7 @@ import type { OpenInAppKey } from './locales.ts'
 import type { OpenInAppToastSource } from './open-toast.tsx'
 
 type Applications = readonly NativeFileApplication[]
-/** A file menu's verified Host path and the association answer its resolution showed. */
+/** A file menu's verified workspace path and the association answer its resolution showed. */
 interface Verification { readonly absolutePath: string; readonly shown: Applications | undefined }
 
 /**
@@ -93,21 +93,24 @@ export function registerContextMenus(
   ctx.effect(() => ctx.contextMenus.register({
     id: 'open-in-app.directory', target: 'directory', order: 100,
     resolve: async ({ sessionId, path }, signal) => {
-      await paths.load()
+      const native = !isMobileDevice()
+      if (native) await paths.load()
       const cwd = selectSessionDirectory(ctx.sessions.list.getSnapshot(), sessionId)
       const absolutePath = resolveWorkspacePath(cwd, path)
       signal.throwIfAborted()
       return [
-        { id: 'reveal', icon: { key: 'open-in-app.reveal' }, label: fileManager(), disabled: paths.desktop.getSnapshot() !== true,
-          run: () => open(absolutePath, 'reveal') },
+        ...native ? [{
+          id: 'reveal', icon: { key: 'open-in-app.reveal' }, label: fileManager(), disabled: paths.desktop.getSnapshot() !== true,
+          run: () => open(absolutePath, 'reveal'),
+        }] : [],
         { id: 'copyPath', icon: { key: 'open-in-app.copy' }, label: t('menu.copyDirectoryPath'), run: () => copy(absolutePath) },
       ]
     },
   }), 'open-in-app: directory context menu')
-  const fileMenu = (target: ContextMenuTargetMap['file'], absolutePath: string | undefined): MenuAction[] => {
+  const fileMenu = (target: ContextMenuTargetMap['file'], absolutePath: string | undefined, native: boolean): MenuAction[] => {
     const { sessionId, path, line } = target
     const available = absolutePath !== undefined
-    const desktop = paths.desktop.getSnapshot() === true && available
+    const desktop = native && paths.desktop.getSnapshot() === true && available
     // Undefined until the Host first answers for this file type; the row then opens through the association.
     const apps = desktop ? paths.cachedApplications(absolutePath) : []
     const application = apps?.find(app => app.default)
@@ -124,23 +127,25 @@ export function registerContextMenus(
     return [
       { id: 'sidebar', icon: { key: 'open-in-app.sidebar' }, label: t('menu.openInSidebar'), disabled: !available, run: openIn('sidebar') },
       { id: 'float', icon: { key: 'open-in-app.float' }, label: t('menu.openInFloat'), disabled: !available, run: openIn('float') },
-      { id: 'reveal', icon: { key: 'open-in-app.reveal' }, label: fileManager(), disabled: !desktop,
-        ...absolutePath === undefined ? {} : { run: () => open(absolutePath, 'reveal') } },
-      { id: 'open', label: application ? t('open.title', { app: application.name }) : t('menu.defaultApp'),
-        icon: { key: 'open-in-app.application', ...application?.icon ? { src: application.icon } : {} },
-        disabled: openApplication === undefined, ...openApplication === undefined ? {} : { run: openApplication } },
+      ...(native ? [
+        { id: 'reveal', icon: { key: 'open-in-app.reveal' }, label: fileManager(), disabled: !desktop,
+          ...absolutePath === undefined ? {} : { run: () => open(absolutePath, 'reveal') } },
+        { id: 'open', label: application ? t('open.title', { app: application.name }) : t('menu.defaultApp'),
+          icon: { key: 'open-in-app.application', ...application?.icon ? { src: application.icon } : {} },
+          disabled: openApplication === undefined, ...openApplication === undefined ? {} : { run: openApplication } },
+      ] : []),
       { id: 'copyPath', icon: { key: 'open-in-app.copy' }, label: t('menu.copyPath'),
         run: () => copy(absolutePath ?? resolveWorkspacePath(selectSessionDirectory(ctx.sessions.list.getSnapshot(), sessionId), path)) },
     ]
   }
-  // The Host path from each file target's latest successful stat and the answer its menu showed, shared by menus open
-  // on one target object at once. A stat clears it while running; answers arriving meanwhile need no re-resolution, as
-  // that stat's resolution reads the newest answers.
+  // The resolved workspace path from each file target's latest resolution and the answer its menu showed, shared by
+  // menus open on one target object at once. A resolution clears it while running; answers arriving meanwhile need no
+  // re-resolution, as that resolution reads the newest answers.
   const verified = new WeakMap<ContextMenuTargetMap['file'], Verification>()
   // The target whose changed association answer is being applied; only that re-resolution reuses the verified path,
-  // so every opening runs its own stat. The in-place update relies on the registry re-resolving synchronously from
-  // the notification, without which the menu stats again, and on a synchronous resolution replacing rows without
-  // clearing them first, without which the rows flicker.
+  // so every opening derives its own. The in-place update relies on the registry re-resolving synchronously from
+  // the notification, without which the menu derives the path again asynchronously, and on a synchronous resolution
+  // replacing rows without clearing them first, without which the rows flicker.
   let answering: ContextMenuTargetMap['file'] | undefined
   ctx.effect(() => ctx.contextMenus.register({
     id: 'open-in-app.file', target: 'file', order: 100,
@@ -162,15 +167,19 @@ export function registerContextMenus(
       },
     }],
     resolve: (target, signal) => {
+      // Native actions run on the Host desktop, which a phone cannot drive; leaving them
+      // out also keeps this menu free of every Host read while it prepares.
+      const native = !isMobileDevice()
       const reused = answering === target ? verified.get(target) : undefined
-      if (reused !== undefined) return fileMenu(target, reused.absolutePath)
+      if (reused !== undefined) return fileMenu(target, reused.absolutePath, native)
       verified.delete(target)
       return (async () => {
-        await paths.load()
-        const absolutePath = await resolvePath(target.sessionId, target.path, signal)
+        if (native) await paths.load()
+        // The cwd the session reports is the whole answer: no Host read feeds this menu.
+        const cwd = selectSessionDirectory(ctx.sessions.list.getSnapshot(), target.sessionId)
+        const absolutePath = resolveWorkspacePath(cwd, target.path)
         signal.throwIfAborted()
-        if (absolutePath === undefined) return fileMenu(target, undefined)
-        if (paths.desktop.getSnapshot() === true) {
+        if (native && paths.desktop.getSnapshot() === true) {
           // Every opening re-queries so a changed association reaches this menu; a type's first opening waits for it briefly.
           const unanswered = paths.cachedApplications(absolutePath) === undefined
           const refreshed = paths.refreshApplications(absolutePath)
@@ -180,7 +189,7 @@ export function registerContextMenus(
           }
         }
         verified.set(target, { absolutePath, shown: paths.cachedApplications(absolutePath) })
-        return fileMenu(target, absolutePath)
+        return fileMenu(target, absolutePath, native)
       })()
     },
   }), 'open-in-app: file context menu')
@@ -198,6 +207,8 @@ export function registerContextMenus(
     id: 'open-in-app.image', target: 'image', order: 200,
     resolve: async (target, signal) => {
       const { sessionId, path } = target
+      // Revealing the original image runs the Host file manager, which a phone cannot show.
+      if (isMobileDevice()) return []
       await paths.load()
       const local = path !== undefined && sessionId !== undefined && paths.desktop.getSnapshot() === true
         ? await resolvePath(sessionId, path, signal) : undefined

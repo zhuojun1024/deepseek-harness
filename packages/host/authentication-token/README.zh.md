@@ -34,8 +34,11 @@ kind: "package-reference"
 | `browserLogout` | `revoke` | 允许在线和离线设备远程退出 Token 登录。设为 `none` 可关闭此功能。 |
 | `logoutRealm` | 监听协议和端口 | 本监听器的凭据目录名。反向代理更换后端端口时，可以配置固定名称以继续使用原目录。 |
 | `logoutCloseTimeoutMs` | `3000` | 凭据撤销落盘后，等待该登录的 WebSocket 正常关闭的毫秒数，超时后强制关闭。 |
+| `permanentToken` | 无 | 与进程 token 并行、在根路径交换与 `/connect` 上接受的长期启动 token |
 
 在 WebApp runtime 上配置 `printUrl` 与 `openBrowser`，而非本插件。不发布启动入口时，认证仍然可用。
+
+可选的 `permanentToken` 与进程 token 并行在两个交换点接受。它是部署密钥存储保管的完整 owner bearer，要求至少 32 个可打印 ASCII 字符，从不打印、持久化或写入诊断；修改或删除该值会在插件重新加载后生效。
 
 携带启动 Token query 的根路径请求由原 Token 交换处理：成功的 `GET /` 返回303、写入 Cookie，并重定向到 `./`；无效凭据返回401。其他路径的请求交给其路由 owner。WebApp 就绪后收集入口时，本插件向传入的基地址追加进程 Token，同时保留 authority、路径与其他 query 字段。贡献的入口允许自动打开。Token 不读取 WebApp 服务，也不拥有打印、就绪判断或原生浏览器打开器。
 
