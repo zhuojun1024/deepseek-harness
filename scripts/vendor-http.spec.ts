@@ -127,7 +127,7 @@ describe('cordis http scheme listeners', () => {
     contexts.push(ctx)
     try {
       await ctx.plugin(Http)
-      const blob = await ctx.http<Blob>(pathToFileURL(file).href, { responseType: 'blob' })
+      const blob = await ctx.http(pathToFileURL(file).href, { responseType: 'blob' })
       expect(new Uint8Array(await blob.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]))
     } finally {
       await rm(dir, { recursive: true, force: true })
