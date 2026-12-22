@@ -30,6 +30,7 @@ export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, strin
   'packages/experimental/im-connector': '@deepseek-ai/dsh-im-connector',
   'packages/experimental/im-connector-lark': '@deepseek-ai/dsh-im-connector-lark',
   'packages/experimental/im-connector-qq': '@deepseek-ai/dsh-im-connector-qq',
+  'packages/experimental/im-connector-clawbot': '@deepseek-ai/dsh-im-connector-clawbot',
   'packages/experimental/client-ui-im-connector': '@deepseek-ai/dsh-client-ui-im-connector',
   'packages/experimental/im-bundle': '@deepseek-ai/dsh-im-bundle',
   'packages/experimental/im-session-commands': '@deepseek-ai/dsh-im-session-commands',

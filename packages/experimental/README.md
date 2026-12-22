@@ -96,6 +96,7 @@ Promotion requires a named product role, documented public behavior and limitati
 | [`im-connector`](im-connector/README.md) | IM bots created at run time: platform registration, bot secrets, adapters and admission rules | `ctx.imConnector` |
 | [`im-connector-lark`](im-connector-lark/README.md) | Feishu/Lark platform of the IM connector: QR-code app registration and readiness checks | — |
 | [`im-connector-qq`](im-connector-qq/README.md) | QQ platform of the IM connector: QR-code bot binding and credential checks | — |
+| [`im-connector-clawbot`](im-connector-clawbot/README.md) | WeChat ClawBot platform of the IM connector: QR-code binding and readiness checks | — |
 | [`client-ui-im-connector`](client-ui-im-connector/README.md) | IM bot page of the IM bundle: QR-code or credential creation, access and dispatcher editing, readiness checks | `ctx.imConnectorController` |
 | [`im-bundle`](im-bundle/README.md) | Explicitly installed Feishu/Lark and QQ IM automation layer with run-time bots | — |
 | [`tool-worktree`](tool-worktree/README.md) | Optional bundle and model tool for creating and entering worktrees | `ctx.tools` |

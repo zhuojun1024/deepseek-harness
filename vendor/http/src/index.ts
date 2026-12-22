@@ -382,7 +382,9 @@ export class Http extends Service<Http.Intercept> {
     }
     const config = this.resolveConfig(args[1])
     const url = this.resolveURL(args[0], config)
-    method ??= config.method ?? 'GET'
+    // Canonical uppercase: `file:` and `data:` waterfall listeners compare `init.method` against `'GET'`,
+    // and the lowercase convenience methods (`get`, `delete`, …) would otherwise fail those checks.
+    method = (method ?? config.method ?? 'GET').toUpperCase()
 
     if (config.signal?.aborted) {
       throw config.signal.reason

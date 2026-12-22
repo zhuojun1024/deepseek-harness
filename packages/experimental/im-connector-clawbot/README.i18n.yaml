@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/im-connector-clawbot/README.md
+/:
+  en: bfc205a05a7dfd3a
+  zh: bd66d44603b08611
+/deepseek-ai-dsh-im-connector-clawbot:
+  en: eeee8df3c4d91dbf
+  zh: 5ac4116e98729a08
+/deepseek-ai-dsh-im-connector-clawbot/summary:
+  en: 6cf83dd97eff1d89
+  zh: c1572c238d23e433
+/deepseek-ai-dsh-im-connector-clawbot/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: e88af1dc0aae639d
+/deepseek-ai-dsh-im-connector-clawbot/use-this-package:
+  en: b46b4f894c5b1e4c
+  zh: 31956856df61a178
+/deepseek-ai-dsh-im-connector-clawbot/understand-the-implementation:
+  en: 380d95361a928b2a
+  zh: b3e50535caa1d40e
+/deepseek-ai-dsh-im-connector-clawbot/further-exploration:
+  en: 17137d1eac3e8503
+  zh: 34d958c88837e53d
+/deepseek-ai-dsh-im-connector-clawbot/model-experience:
+  en: 31b7384d2769751f
+  zh: 5a6277a25c75bbf1
+/deepseek-ai-dsh-im-connector-clawbot/model-experience/kv-cache-effect:
+  en: aeb7b1b1b87b37c5
+  zh: 936675d6a45ffce4
+/deepseek-ai-dsh-im-connector-clawbot/known-limitations-and-deferred-work:
+  en: 4c95dbaa337e159b
+  zh: 6943b992c185c06f
+/deepseek-ai-dsh-im-connector-clawbot/known-limitations-and-deferred-work/dev-note:
+  en: 3f65776cdc8cb9de
+  zh: e766418a1054b2e8
