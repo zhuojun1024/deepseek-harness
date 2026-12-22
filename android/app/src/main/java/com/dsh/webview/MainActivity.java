@@ -927,6 +927,9 @@ public final class MainActivity extends Activity {
             Uri uri = request.getUrl();
             String scheme = uri.getScheme();
             if (scheme == null) return false;
+            // Subframe navigations stay with the WebView. DSH Web renders HTML previews in
+            // sandboxed iframes whose src is a blob: URL; taking those over blanks the preview.
+            if (!request.isForMainFrame()) return false;
             if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
                 if (UrlTools.sameOrigin(baseUrl, uri.toString())) return false;
                 openExternal(uri);

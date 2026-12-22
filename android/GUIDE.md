@@ -29,6 +29,7 @@
 
 ## 变更
 
+- 0.2.5：修复 App 内无法预览 HTML 文件的问题。DSH Web 的交互式 HTML 预览（设置里开启“开发者工具/显示代码工作视图”后生效）用 `blob:` URL 作 iframe 的 `src` 渲染；壳的 `shouldOverrideUrlLoading` 原先把所有非 http/https 协议一律拦截（返回 `true`），子框架导航也被吞掉，预览区域因此一片空白。现在只接管主框架导航，子框架一律交给 WebView（与桌面浏览器一致）。附带变化：页内指向外部站点的 iframe（如内置浏览器面板）也不再转交系统浏览器，而是直接在 App 内渲染。静态预览（未开启开发者工具时的 `srcdoc` 渲染）不走导航，原本就不受影响；
 - 0.2.4：新增“提问与审批提醒”：后台监听读取同一个 `$events` 流里的 `approval/request`、`user-questions/request` waterfall（只读不答），在 App 不在前台时发高优先级通知，正文显示工具名或提问内容，点击直接打开对应会话；请求在任意客户端被回答/取消后收到 `cancel` 帧，通知自动消失，回到前台也会清空；
 - 0.2.3：修复下载后文件后缀变成 `.bin` 的问题：WebView 的下载监听给出的 `Content-Disposition` 可能不含文件名，Android 只能按 URL 末段和 MIME 推导；现在优先用下载地址里的 `path` 参数命名，并解析 `filename*` 的中文名，同时去掉路径分隔符等非法字符；
 - 0.2.2：完成通知显示会话标题，点击通知直接打开对应会话；标题从 `session/list` 的 `projections.values.title` 读取，运行开始和完成时按需刷新，缺失时回退为“DSH 会话完成”；
