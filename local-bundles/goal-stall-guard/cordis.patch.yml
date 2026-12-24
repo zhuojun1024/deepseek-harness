@@ -1,0 +1,15 @@
+# Goal stall guard: host-level plugin that stops goal auto-continuation
+# when a model is waiting on an unanswered ask_user_question.
+#
+# stallRounds: consecutive completed turns with an unanswered
+# ask_user_question before the goal is blocked automatically (the first
+# stall nudges the model to self-block).
+# reportTurns: consecutive tool-call-free "report" turns before the goal is
+# blocked automatically (the first one gets a self-report nudge).
+- insert:
+  - id: goal-stall-guard
+    name: '@local/dsh-goal-stall-guard'
+    config:
+      stallRounds: 2
+      reportTurns: 2
+      nudge: true

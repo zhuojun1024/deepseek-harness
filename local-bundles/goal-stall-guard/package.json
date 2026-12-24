@@ -1,0 +1,13 @@
+{
+  "name": "@local/dsh-goal-stall-guard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Stops goal auto-continuation when a model is waiting on an unanswered user question",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "engines": { "dsh": "^0.3.0-rc.4" },
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}
