@@ -1,0 +1,19 @@
+{
+  "name": "@local/dsh-restart",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lets the model restart DSH and automatically resumes the originating session after startup",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "node tests/restart.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
